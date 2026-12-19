@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Bad Apple!! — 🍎</title>
+<title>Bad Apple!! — 一颗 emoji</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%8E%3C/text%3E%3C/svg%3E">
 <style>
   * { box-sizing: border-box; }
@@ -13,7 +13,7 @@
     margin: 0; background: #000; color: #f5f5f7; overflow: hidden;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
-    -webkit-tap-highlight-color: transparent; user-select: none;
+    -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
   }
   #wrap {
     position: relative; width: min(90vw, calc((100vh - 170px) * 4 / 3), 1040px); aspect-ratio: 4 / 3;
@@ -23,7 +23,9 @@
     display: block; width: 100%; height: 100%; background: #000;
     image-rendering: pixelated; image-rendering: crisp-edges;
     filter: drop-shadow(0 0 10px rgba(255,255,255,.20)) drop-shadow(0 0 34px rgba(255,255,255,.10));
+    transition: opacity .4s ease; opacity: .22;
   }
+  #wrap.playing canvas { opacity: 1; }
   #scan {
     position: absolute; inset: 0; pointer-events: none; opacity: .5; mix-blend-mode: multiply;
     background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,.34) 3px, rgba(0,0,0,0) 4px);
@@ -37,19 +39,23 @@
     gap: 16px; text-align: center; transition: opacity .38s ease; padding: 0 20px;
   }
   #overlay.hide { opacity: 0; pointer-events: none; }
-  #apple {
+  #emoji {
     font-size: clamp(84px, 19vw, 230px); line-height: 1; padding: 0; margin: 0; background: none; border: 0; color: inherit;
+    cursor: pointer; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
     filter: drop-shadow(0 0 26px rgba(255, 59, 48, .40)) drop-shadow(0 0 70px rgba(255, 59, 48, .22));
     animation: breathe 2.8s ease-in-out infinite; transition: transform .2s ease;
+    display: inline-block; max-width: 100%;
   }
-  #wrap:hover #apple { transform: scale(1.04); }
-  #wrap:active #apple { transform: scale(.97); }
-  #wrap.dim canvas { opacity: .22; }
-  canvas { transition: opacity .4s ease; }
+  #wrap:hover #emoji { transform: scale(1.04); }
+  #wrap:active #emoji { transform: scale(.97); }
   @keyframes breathe { 50% { transform: scale(1.055); } }
   #overlay .t1 { font-size: clamp(20px, 2.6vw, 32px); font-weight: 700; letter-spacing: .16em; margin-left: .16em; }
   #sub { font-size: clamp(12px, 1.25vw, 15px); color: #9c9ca3; max-width: 36em; line-height: 1.8; min-height: 1.8em; padding: 0 10px; }
-  #credit { font-size: 11px; color: #5b5b61; letter-spacing: .02em; text-align: center; max-width: 94vw; padding: 0 10px; line-height: 1.7; overflow-wrap: anywhere; }
+  #stats { font-size: 11px; color: #68686e; letter-spacing: .02em; min-height: 1.4em; }
+  #credit {
+    font-size: 11px; color: #5b5b61; letter-spacing: .02em; text-align: center;
+    max-width: 94vw; padding: 0 10px; line-height: 1.7; overflow-wrap: anywhere;
+  }
   #credit a { color: #77777d; text-decoration: none; border-bottom: 1px dotted #48484d; }
   #credit a:hover { color: #b5b5bb; }
   #bar {
@@ -76,52 +82,121 @@
 </style>
 </head>
 <body>
-<div id="wrap" tabindex="0" class="dim">
+<div id="wrap" tabindex="0">
   <canvas id="c" width="80" height="60"></canvas>
   <div id="scan"></div>
   <div id="vignette"></div>
   <div id="badge">❚❚</div>
   <div id="overlay">
-    <button id="apple" aria-label="播放">🍎</button>
+    <button id="emoji" aria-label="播放">__EMOJI__</button>
     <div class="t1">Bad Apple!!</div>
-    <div id="sub">正在解码 🍎 …</div>
+    <div id="sub">正在解码 …</div>
+    <div id="stats"></div>
   </div>
 </div>
 <div id="bar">
   <span id="tcur">0:00</span>
   <div id="track"><div id="fill"></div></div>
   <span id="tdur">3:39</span>
-  <span id="hint">空格 / 点画面 暂停 · F 全屏</span>
+  <span id="hint">空格 / 点画面 暂停 · ←→ 跳 5 秒 · F 全屏</span>
 </div>
-<div id="credit">原版 <a href="https://github.com/kevinlinxc/badapple-in-an-emoji" target="_blank" rel="noopener">kevinlinxc/badapple-in-an-emoji</a> — 全部画面与音轨都藏在这一颗 🍎 里</div>
+<div id="credit">原版 <a href="https://github.com/kevinlinxc/badapple-in-an-emoji" target="_blank" rel="noopener">kevinlinxc/badapple-in-an-emoji</a> — 上面那颗 emoji 后面挂着 126 万个不可见的变体选择符，3 分 39 秒的画面和音轨全在里面</div>
+
+<script type="text/x-lzma" id="lzma-src">__LZMA_JSON__</script>
 
 <script>
 (function () {
   'use strict';
 
-  var B64V = "__B64_V__";
-  var B64U = "__B64_U__";
-  var LZMA_SRC = __LZMA_JSON__;
   var W = 80, H = 30, FPS = 30, FB = 300;   // 80x30 bits = 300 bytes per frame
 
   var $ = function (id) { return document.getElementById(id); };
   var wrap = $('wrap'), canvas = $('c'), ctx = canvas.getContext('2d');
-  var overlay = $('overlay'), sub = $('sub'), apple = $('apple');
+  var overlay = $('overlay'), sub = $('sub'), apple = $('emoji'), stats = $('stats');
   var bar = $('bar'), tcur = $('tcur'), tdur = $('tdur'), fill = $('fill'), track = $('track'), badge = $('badge');
+  var lzmaSrc = JSON.parse($('lzma-src').textContent);
 
   var img = ctx.createImageData(W, H * 2);
   var px = new Uint32Array(img.data.buffer);
   var ON = 0xffffffff, OFF = 0xff000000;
 
-  function b64(s) {
-    var bin = atob(s), n = bin.length, a = new Uint8Array(n);
-    for (var i = 0; i < n; i++) a[i] = bin.charCodeAt(i);
-    return a;
-  }
   function fmt(t) {
     t = Math.max(0, Math.floor(t));
     var m = Math.floor(t / 60), s = t % 60;
     return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  // ---------- the emoji IS the data ----------
+  // A single 🍎 (U+1F34E) followed by one Unicode variation selector per byte:
+  //   byte 0..15   -> U+FE00..U+FE0F     (VS1..VS16)
+  //   byte 16..255 -> U+E0100 + byte-16  (VS17..VS256)
+  // exactly the layout written by the original build.py.
+  var emojiText = apple.textContent;
+
+  function unpackEmoji(text) {
+    var out = new Uint8Array(text.length);
+    var k = 0, i = 0;
+    var first = text.codePointAt(0);
+    i = first > 0xffff ? 2 : 1;                 // step over the 🍎 itself
+    for (; i < text.length; ) {
+      var u = text.charCodeAt(i);
+      if (u >= 0xd800 && u <= 0xdbff) {          // U+E0100.. in UTF-16 is a surrogate pair
+        var cp = 0x10000 + ((u - 0xd800) << 10) + (text.charCodeAt(i + 1) - 0xdc00);
+        out[k++] = cp - 0xe0100;
+        i += 2;
+      } else {
+        out[k++] = u - 0xfe00;
+        i += 1;
+      }
+    }
+    return out.subarray(0, k);
+  }
+
+  // base-91 ("b91": 15 chars -> 13 bytes) used by the original encoder
+  var ALPH = new Int8Array(128).fill(-1);
+  (function () {
+    var idx = 0;
+    for (var c = 1; c < 128; c++) {
+      if (c === 10 || c === 13 || c === 39 || c === 92) continue;
+      ALPH[c] = idx++;
+    }
+  })();
+
+  function b91decode(str, start, len, outLen) {
+    var out = new Uint8Array(outLen), tmp = new Uint8Array(13), pos = 0;
+    var B = 123n;
+    for (var i = 0; i < len; i += 15) {
+      var end = Math.min(i + 15, len), v = 0n;
+      for (var j = end - 1; j >= i; j--) {
+        var a = ALPH[str.charCodeAt(start + j)];
+        if (a < 0) throw new Error('bad base91 char');
+        v = v * B + BigInt(a);
+      }
+      for (var b = 12; b >= 0; b--) { tmp[b] = Number(v & 255n); v >>= 8n; }
+      var take = Math.min(13, outLen - pos);
+      for (var t = 0; t < take; t++) out[pos + t] = tmp[t];
+      pos += 13;
+    }
+    return out;
+  }
+
+  function bytesToLatin1(u8) {
+    var s = '';
+    for (var i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192));
+    return s;
+  }
+
+  function unpackAll() {
+    var prog = unpackEmoji(emojiText);           // the bytes hidden in the emoji
+    var text = bytesToLatin1(prog);              // V='...'\nU='...' + the original player program
+    var vStart = text.indexOf("V='") + 3;
+    var vEnd = text.indexOf("'\nU='");
+    var uStart = vEnd + 5;
+    var uEnd = text.indexOf("'\n", uStart);
+    var mV = /d\(V,(\d+)\)/.exec(text), mU = /d\(U,(\d+)\)/.exec(text);
+    var V = b91decode(text, vStart, vEnd - vStart, +mV[1]);   // LZMA stream of the frame bits
+    var U = b91decode(text, uStart, uEnd - uStart, +mU[1]);   // the m4a soundtrack
+    return { prog: prog, V: V, U: U };
   }
 
   // ---------- state ----------
@@ -161,11 +236,10 @@
     if (!ready) { pendingStart = true; sub.textContent = '马上开始…'; return; }
     current = 0; lastFrame = -1;
     phase = 'playing';
-    wrap.classList.remove('dim');
+    wrap.classList.add('playing');
     overlay.classList.add('hide');
     bar.classList.add('on');
     badge.classList.remove('on');
-    apple.textContent = '🍎';
     if (audioOK && audio) {
       try { audio.currentTime = 0; } catch (e) {}
       var pr = audio.play();
@@ -201,9 +275,8 @@
     updateBar(frameCount / FPS);
     bar.classList.remove('on');
     badge.classList.remove('on');
-    apple.textContent = '↻';
-    sub.textContent = '再看一遍';
-    wrap.classList.add('dim');
+    wrap.classList.remove('playing');
+    sub.textContent = '再看一遍（点 emoji 重播）';
     overlay.classList.remove('hide');
   }
 
@@ -237,7 +310,6 @@
       var t = Math.min(frameCount / FPS - 0.05, Math.max(0, current + d));
       current = t;
       if (audioOK && audio) { try { audio.currentTime = t; } catch (er) {} } else syncFallback();
-      if (phase === 'paused' && audioOK) { /* stay paused, redraw */ }
       lastFrame = -1; draw(Math.max(0, Math.floor(current * FPS))); updateBar(current);
     }
   });
@@ -256,18 +328,17 @@
     frames = new Uint8Array(buf);
     frameCount = Math.floor(frames.length / FB);
     ready = true;
-    sub.textContent = '全部 3 分 39 秒的画面和音轨都藏在这一个网页里 · 点 🍎 播放（有声音）';
-    // dim poster frame behind the overlay
+    sub.textContent = '3 分 39 秒的画面和音轨全在这颗 emoji 里 · 点它播放（有声音）';
     draw(Math.min(frameCount - 1, 300));
     lastFrame = -1;
     if (pendingStart) { pendingStart = false; start(); }
   }
 
-  function decodeSync(src) {
+  function decodeSync(vStream) {
     // last-resort path: decompress on the main thread (~2 s), only if Worker is unavailable
     try {
-      (0, eval)(LZMA_SRC);
-      var res = window.LZMA.decompress(src);
+      (0, eval)(lzmaSrc);
+      var res = window.LZMA.decompress(vStream);
       var u8 = new Uint8Array(res.length);
       for (var i = 0; i < res.length; i++) u8[i] = res[i] & 255;
       decodeDone(u8.buffer);
@@ -276,8 +347,8 @@
     }
   }
 
-  function startDecode() {
-    var src = b64(B64V);
+  function startDecode(vStream) {
+    var src = vStream.slice();
     var hook = '\n;onmessage = function (e) { LZMA.decompress(new Uint8Array(e.data), function (res, err) {' +
       ' if (err) { postMessage({ error: String(err) }); return; }' +
       ' var u8 = new Uint8Array(res.length); for (var i = 0; i < res.length; i++) u8[i] = res[i] & 255;' +
@@ -285,12 +356,12 @@
       ' function (p) { postMessage({ p: p }); }); };';
     var w = null;
     try {
-      w = new Worker(URL.createObjectURL(new Blob([LZMA_SRC + hook], { type: 'application/javascript' })));
+      w = new Worker(URL.createObjectURL(new Blob([lzmaSrc + hook], { type: 'application/javascript' })));
     } catch (e) { decodeSync(src); return; }
     var done = false;
     w.onmessage = function (e) {
       var d = e.data || {};
-      if (d.p != null) { if (!done) sub.textContent = '正在解码 🍎 … ' + Math.round(d.p * 100) + '%'; }
+      if (d.p != null) { if (!done) sub.textContent = '正在解码 emoji … ' + Math.round(d.p * 100) + '%'; }
       else if (d.buf) { done = true; w.terminate(); decodeDone(d.buf); }
       else if (d.error) { done = true; w.terminate(); decodeSync(src); }
     };
@@ -298,9 +369,9 @@
     w.postMessage(src, [src.buffer]);
   }
 
-  function initAudio() {
+  function setupAudio(u8) {
     try {
-      var blob = new Blob([b64(B64U)], { type: 'audio/mp4' });
+      var blob = new Blob([u8], { type: 'audio/mp4' });
       audio = new Audio(URL.createObjectURL(blob));
       audio.preload = 'auto';
       audioOK = true;
@@ -310,11 +381,25 @@
     } catch (e) { audioOK = false; }
   }
 
-  window.__ba = function () { return { phase: phase, current: current, ready: ready, audioOK: audioOK, frameCount: frameCount, audioTime: audio ? audio.currentTime : null, audioPaused: audio ? audio.paused : null }; };
+  // ---------- boot ----------
+  (function boot() {
+    var t0 = performance.now();
+    var parts;
+    try { parts = unpackAll(); }
+    catch (e) { sub.textContent = '这个 emoji 解不开：' + e; return; }
+    var payloadBytes = parts.V.length + parts.U.length;
+    stats.textContent = '🍎 + ' + parts.prog.length.toLocaleString('en-US') + ' 个变体选择符 · ' +
+      payloadBytes.toLocaleString('en-US') + ' 字节 · 解出用了 ' + Math.round(performance.now() - t0) + ' ms';
+    sub.textContent = '正在解码 emoji …';
+    setupAudio(parts.U);
+    startDecode(parts.V);
+  })();
 
-  // poster: draw a dim frame while idle
-  initAudio();
-  startDecode();
+  window.__ba = function () {
+    return { phase: phase, current: current, ready: ready, audioOK: audioOK, frameCount: frameCount,
+      audioTime: audio ? audio.currentTime : null, audioPaused: audio ? audio.paused : null,
+      emojiUnits: emojiText.length };
+  };
 })();
 </script>
 </body>
