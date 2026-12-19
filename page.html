@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Bad Apple!! — 🍎</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%8E%3C/text%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: #000; color: #f5f5f7; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+    -webkit-tap-highlight-color: transparent; user-select: none;
+  }
+  #wrap {
+    position: relative; width: min(90vw, calc((100vh - 170px) * 4 / 3), 1040px); aspect-ratio: 4 / 3;
+    cursor: pointer; outline: none;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%; background: #000;
+    image-rendering: pixelated; image-rendering: crisp-edges;
+    filter: drop-shadow(0 0 10px rgba(255,255,255,.20)) drop-shadow(0 0 34px rgba(255,255,255,.10));
+  }
+  #scan {
+    position: absolute; inset: 0; pointer-events: none; opacity: .5; mix-blend-mode: multiply;
+    background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,.34) 3px, rgba(0,0,0,0) 4px);
+  }
+  #vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0) 62%, rgba(0,0,0,.72) 100%);
+  }
+  #overlay {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 16px; text-align: center; transition: opacity .38s ease; padding: 0 20px;
+  }
+  #overlay.hide { opacity: 0; pointer-events: none; }
+  #apple {
+    font-size: clamp(84px, 19vw, 230px); line-height: 1; padding: 0; margin: 0; background: none; border: 0; color: inherit;
+    filter: drop-shadow(0 0 26px rgba(255, 59, 48, .40)) drop-shadow(0 0 70px rgba(255, 59, 48, .22));
+    animation: breathe 2.8s ease-in-out infinite; transition: transform .2s ease;
+  }
+  #wrap:hover #apple { transform: scale(1.04); }
+  #wrap:active #apple { transform: scale(.97); }
+  #wrap.dim canvas { opacity: .22; }
+  canvas { transition: opacity .4s ease; }
+  @keyframes breathe { 50% { transform: scale(1.055); } }
+  #overlay .t1 { font-size: clamp(20px, 2.6vw, 32px); font-weight: 700; letter-spacing: .16em; margin-left: .16em; }
+  #sub { font-size: clamp(12px, 1.25vw, 15px); color: #9c9ca3; max-width: 36em; line-height: 1.8; min-height: 1.8em; padding: 0 10px; }
+  #credit { font-size: 11px; color: #5b5b61; letter-spacing: .02em; text-align: center; max-width: 94vw; padding: 0 10px; line-height: 1.7; overflow-wrap: anywhere; }
+  #credit a { color: #77777d; text-decoration: none; border-bottom: 1px dotted #48484d; }
+  #credit a:hover { color: #b5b5bb; }
+  #bar {
+    width: min(90vw, 1040px); display: flex; align-items: center; gap: 14px;
+    font-variant-numeric: tabular-nums; color: #8e8e93; font-size: 13px;
+    opacity: 0; transition: opacity .45s ease; height: 20px;
+  }
+  #bar.on { opacity: 1; }
+  #track { flex: 1; height: 3px; border-radius: 2px; background: #2c2c2e; overflow: hidden; cursor: pointer; position: relative; }
+  #track::after { content: ""; position: absolute; inset: -8px 0; }
+  #fill { height: 100%; width: 0; background: #f5f5f7; border-radius: 2px; }
+  #hint { white-space: nowrap; }
+  #badge {
+    position: absolute; right: 18px; bottom: 16px; font-size: 26px; color: #fff; opacity: 0; transition: opacity .2s;
+    text-shadow: 0 0 18px rgba(255,255,255,.5); pointer-events: none;
+  }
+  #badge.on { opacity: .9; }
+  @media (max-width: 720px) {
+    #hint { display: none; }
+    body { gap: 14px; }
+    #wrap { width: 92vw; }
+    #credit { font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+<div id="wrap" tabindex="0" class="dim">
+  <canvas id="c" width="80" height="60"></canvas>
+  <div id="scan"></div>
+  <div id="vignette"></div>
+  <div id="badge">❚❚</div>
+  <div id="overlay">
+    <button id="apple" aria-label="播放">🍎</button>
+    <div class="t1">Bad Apple!!</div>
+    <div id="sub">正在解码 🍎 …</div>
+  </div>
+</div>
+<div id="bar">
+  <span id="tcur">0:00</span>
+  <div id="track"><div id="fill"></div></div>
+  <span id="tdur">3:39</span>
+  <span id="hint">空格 / 点画面 暂停 · F 全屏</span>
+</div>
+<div id="credit">原版 <a href="https://github.com/kevinlinxc/badapple-in-an-emoji" target="_blank" rel="noopener">kevinlinxc/badapple-in-an-emoji</a> — 全部画面与音轨都藏在这一颗 🍎 里</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var B64V = "__B64_V__";
+  var B64U = "__B64_U__";
+  var LZMA_SRC = __LZMA_JSON__;
+  var W = 80, H = 30, FPS = 30, FB = 300;   // 80x30 bits = 300 bytes per frame
+
+  var $ = function (id) { return document.getElementById(id); };
+  var wrap = $('wrap'), canvas = $('c'), ctx = canvas.getContext('2d');
+  var overlay = $('overlay'), sub = $('sub'), apple = $('apple');
+  var bar = $('bar'), tcur = $('tcur'), tdur = $('tdur'), fill = $('fill'), track = $('track'), badge = $('badge');
+
+  var img = ctx.createImageData(W, H * 2);
+  var px = new Uint32Array(img.data.buffer);
+  var ON = 0xffffffff, OFF = 0xff000000;
+
+  function b64(s) {
+    var bin = atob(s), n = bin.length, a = new Uint8Array(n);
+    for (var i = 0; i < n; i++) a[i] = bin.charCodeAt(i);
+    return a;
+  }
+  function fmt(t) {
+    t = Math.max(0, Math.floor(t));
+    var m = Math.floor(t / 60), s = t % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  // ---------- state ----------
+  var frames = null, frameCount = 0;
+  var audio = null, audioOK = false;
+  var ready = false, pendingStart = false;
+  var phase = 'idle';          // idle | playing | paused | ended
+  var current = 0;             // playback position in seconds
+  var fallbackBase = 0, fallbackStart = 0;
+  var lastFrame = -1, raf = 0;
+
+  function draw(i) {
+    if (i === lastFrame) return;
+    lastFrame = i;
+    var base = i * FB, p = 0;
+    for (var y = 0; y < H; y++) {
+      var rb = base + y * 10;
+      for (var x = 0; x < W; x++) {
+        var bit = (frames[rb + (x >> 3)] >> (7 - (x & 7))) & 1;
+        var v = bit ? ON : OFF;
+        px[p] = v; px[p + W] = v; p++;
+      }
+      p += W;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  function updateBar(t) {
+    tcur.textContent = fmt(t);
+    fill.style.width = Math.min(100, t / (frameCount / FPS) * 100) + '%';
+  }
+
+  function syncFallback() { fallbackBase = current; fallbackStart = performance.now(); }
+
+  // ---------- playback ----------
+  function start() {
+    if (!ready) { pendingStart = true; sub.textContent = '马上开始…'; return; }
+    current = 0; lastFrame = -1;
+    phase = 'playing';
+    wrap.classList.remove('dim');
+    overlay.classList.add('hide');
+    bar.classList.add('on');
+    badge.classList.remove('on');
+    apple.textContent = '🍎';
+    if (audioOK && audio) {
+      try { audio.currentTime = 0; } catch (e) {}
+      var pr = audio.play();
+      if (pr && pr.catch) pr.catch(function () { audioOK = false; syncFallback(); });
+    } else {
+      syncFallback();
+    }
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(tick);
+  }
+
+  function toggle() {
+    if (phase === 'playing') {
+      phase = 'paused';
+      if (audioOK && audio) audio.pause(); else fallbackBase = current;
+      badge.classList.add('on');
+    } else if (phase === 'paused') {
+      phase = 'playing';
+      badge.classList.remove('on');
+      if (audioOK && audio) {
+        var pr = audio.play();
+        if (pr && pr.catch) pr.catch(function () { audioOK = false; syncFallback(); });
+      } else syncFallback();
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(tick);
+    }
+  }
+
+  function finish() {
+    phase = 'ended';
+    cancelAnimationFrame(raf);
+    if (audioOK && audio) audio.pause();
+    updateBar(frameCount / FPS);
+    bar.classList.remove('on');
+    badge.classList.remove('on');
+    apple.textContent = '↻';
+    sub.textContent = '再看一遍';
+    wrap.classList.add('dim');
+    overlay.classList.remove('hide');
+  }
+
+  function tick() {
+    if (phase !== 'playing') return;
+    if (audioOK && audio) {
+      current = audio.currentTime;
+    } else {
+      current = fallbackBase + (performance.now() - fallbackStart) / 1000;
+    }
+    var i = Math.floor(current * FPS);
+    if (i >= frameCount) { finish(); return; }
+    if (i >= 0) draw(i);
+    updateBar(current);
+    raf = requestAnimationFrame(tick);
+  }
+
+  // ---------- input ----------
+  function onClick() {
+    if (phase === 'idle' || phase === 'ended') start(); else toggle();
+  }
+  wrap.addEventListener('click', onClick);
+  document.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); onClick(); }
+    else if (e.key === 'f' || e.key === 'F') {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (wrap.requestFullscreen) wrap.requestFullscreen();
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      if (!ready || phase === 'idle') return;
+      var d = e.key === 'ArrowLeft' ? -5 : 5;
+      var t = Math.min(frameCount / FPS - 0.05, Math.max(0, current + d));
+      current = t;
+      if (audioOK && audio) { try { audio.currentTime = t; } catch (er) {} } else syncFallback();
+      if (phase === 'paused' && audioOK) { /* stay paused, redraw */ }
+      lastFrame = -1; draw(Math.max(0, Math.floor(current * FPS))); updateBar(current);
+    }
+  });
+  track.addEventListener('click', function (e) {
+    if (!ready || phase === 'idle') return;
+    var r = track.getBoundingClientRect();
+    var t = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (frameCount / FPS - 0.05);
+    current = t;
+    if (audioOK && audio) { try { audio.currentTime = t; } catch (er) {} } else syncFallback();
+    lastFrame = -1; draw(Math.max(0, Math.floor(current * FPS))); updateBar(current);
+    e.stopPropagation();
+  });
+
+  // ---------- decode ----------
+  function decodeDone(buf) {
+    frames = new Uint8Array(buf);
+    frameCount = Math.floor(frames.length / FB);
+    ready = true;
+    sub.textContent = '全部 3 分 39 秒的画面和音轨都藏在这一个网页里 · 点 🍎 播放（有声音）';
+    // dim poster frame behind the overlay
+    draw(Math.min(frameCount - 1, 300));
+    lastFrame = -1;
+    if (pendingStart) { pendingStart = false; start(); }
+  }
+
+  function decodeSync(src) {
+    // last-resort path: decompress on the main thread (~2 s), only if Worker is unavailable
+    try {
+      (0, eval)(LZMA_SRC);
+      var res = window.LZMA.decompress(src);
+      var u8 = new Uint8Array(res.length);
+      for (var i = 0; i < res.length; i++) u8[i] = res[i] & 255;
+      decodeDone(u8.buffer);
+    } catch (e) {
+      sub.textContent = '解码失败：' + e;
+    }
+  }
+
+  function startDecode() {
+    var src = b64(B64V);
+    var hook = '\n;onmessage = function (e) { LZMA.decompress(new Uint8Array(e.data), function (res, err) {' +
+      ' if (err) { postMessage({ error: String(err) }); return; }' +
+      ' var u8 = new Uint8Array(res.length); for (var i = 0; i < res.length; i++) u8[i] = res[i] & 255;' +
+      ' postMessage({ buf: u8.buffer }, [u8.buffer]); },' +
+      ' function (p) { postMessage({ p: p }); }); };';
+    var w = null;
+    try {
+      w = new Worker(URL.createObjectURL(new Blob([LZMA_SRC + hook], { type: 'application/javascript' })));
+    } catch (e) { decodeSync(src); return; }
+    var done = false;
+    w.onmessage = function (e) {
+      var d = e.data || {};
+      if (d.p != null) { if (!done) sub.textContent = '正在解码 🍎 … ' + Math.round(d.p * 100) + '%'; }
+      else if (d.buf) { done = true; w.terminate(); decodeDone(d.buf); }
+      else if (d.error) { done = true; w.terminate(); decodeSync(src); }
+    };
+    w.onerror = function () { done = true; try { w.terminate(); } catch (e) {} decodeSync(src); };
+    w.postMessage(src, [src.buffer]);
+  }
+
+  function initAudio() {
+    try {
+      var blob = new Blob([b64(B64U)], { type: 'audio/mp4' });
+      audio = new Audio(URL.createObjectURL(blob));
+      audio.preload = 'auto';
+      audioOK = true;
+      audio.addEventListener('loadedmetadata', function () { if (isFinite(audio.duration)) tdur.textContent = fmt(audio.duration); });
+      audio.addEventListener('error', function () { audioOK = false; });
+      audio.load();
+    } catch (e) { audioOK = false; }
+  }
+
+  window.__ba = function () { return { phase: phase, current: current, ready: ready, audioOK: audioOK, frameCount: frameCount, audioTime: audio ? audio.currentTime : null, audioPaused: audio ? audio.paused : null }; };
+
+  // poster: draw a dim frame while idle
+  initAudio();
+  startDecode();
+})();
+</script>
+</body>
+</html>
